@@ -96,11 +96,13 @@ These fields describe one asset and are meant for Asset objects (Item `assets`, 
 | Field Name | Type | Description |
 | --- | --- | --- |
 | `sdm:uncertainty_type` | string | Statistic held by an asset with role `uncertainty`. See [uncertainty assets](#uncertainty-assets). |
+| `sdm:uncertainty_level` | number | Level of an interval bound or a quantile, between `0` and `1`. See [uncertainty assets](#uncertainty-assets). |
 | `sdm:of` | string | Key of the asset in the same Item or Collection that this asset qualifies. |
 | `sdm:diagnostic` | string | Kind of [diagnostic](#diagnostics) held by an asset with role `diagnostic` (open vocabulary). |
 | `sdm:predictor` | string | Name of the predictor a per-predictor diagnostic or a `predictor` asset belongs to. |
 | `sdm:report_standard` | string | Reporting standard of an asset with role `report` (open vocabulary): `odmap`, `rmms`. |
 | `sdm:spatial_key` | [Spatial Key Object](#spatial-key-object) | For a table with no geometry column: the identifier column. |
+| `sdm:value_column` | string | For a table: the column that holds the asset's value. See [value column](#value-column). |
 | `sdm:h3_resolution` | integer | **DEPRECATED** in favour of `sdm:spatial_key`. H3 resolution `0`-`15` of the cell-id column. |
 
 ### Response types
@@ -287,7 +289,18 @@ An asset with role `uncertainty` holds a statistic of the uncertainty of a predi
 | `quantile` | a quantile of the predictive distribution |
 | `range` | width of the range across models, runs or scenarios |
 
-State the level of an interval or quantile (for example 95%) in the asset `title` or `description`.
+`sdm:uncertainty_level` states the level of an interval bound or a quantile as a proportion, greater than
+`0` and less than `1`:
+
+| `sdm:uncertainty_type` | `sdm:uncertainty_level` is | Example |
+| --- | --- | --- |
+| `ci_lower`, `ci_upper` | the confidence or credible level of the interval the bound belongs to | `0.95` for a 95% interval |
+| `quantile` | the probability of the quantile | `0.05` for the 5th percentile |
+
+It is RECOMMENDED on every asset of these three types and does not apply to `se`, `sd`, `cv` or `range`. A
+`ci_lower` and a `ci_upper` asset that qualify the same data asset at the same level are the two bounds of
+one interval. Say in the asset `description` whether an interval is a confidence or a credible interval.
+The schema checks only that the level is a number in range, not which type it accompanies.
 
 An uncertainty asset pairs with its data asset by these rules, in order:
 
@@ -297,9 +310,18 @@ An uncertainty asset pairs with its data asset by these rules, in order:
 4. Otherwise, the data asset with the same `sdm:month` or `sdm:season`.
 
 Give `sdm:of` whenever an Item has more than one `data` asset. Asset keys are unique within an Item and
-survive mirroring, which is why the pairing uses them and not hrefs. When one file holds both the value
-and its uncertainty as bands or columns, list both roles on that asset and describe the bands or columns
-with `raster:bands` or `table:columns`.
+survive mirroring, which is why the pairing uses them and not hrefs.
+
+Two assets may therefore share an `href`. When one table holds the value and its uncertainty as columns,
+list the file once per column: a `data` asset and an `uncertainty` asset with the same `href`, each naming
+its column in [`sdm:value_column`](#value-column), the uncertainty asset with `sdm:uncertainty_type` and
+`sdm:of` as for a separate file. The rules above then apply unchanged. See
+[examples/item-h3-zonal.json](examples/item-h3-zonal.json), where a mean and the two bounds of its interval
+are three columns of one file.
+
+When one raster file holds the value and its uncertainty as bands, list both roles on that asset and
+describe the bands with `raster:bands`. A table asset that lists both roles and describes its columns only
+in `table:columns` stays valid, but a client cannot tell from it which column is which.
 
 ### Diagnostics
 
@@ -407,12 +429,12 @@ Choose the storage by what the cells are:
 - **Raster.** One Cloud-Optimized GeoTIFF serves analysis and display. Describe it with `raster:bands`.
 - **Custom polygons.** Publish the full-resolution polygons as GeoParquet with an EPSG:4326 geometry column
   (named in `table:primary_geometry`) as the `data` asset, plus a PMTiles file for display. Tie the two
-  together with a [web-map-links][wml] link, `rel` `pmtiles`, on the same Item. See
-  [examples/item-range-polygons.json](examples/item-range-polygons.json).
+  together with a [web-map-links][wml] link, `rel` `pmtiles`, on the same Item. Name the column that holds
+  the value with `sdm:value_column`. See [examples/item-range-polygons.json](examples/item-range-polygons.json).
 - **Keyed cells.** When the geometry of each cell already exists elsewhere — an H3 cell, whose shape follows
   from its identifier, or a place in a gazetteer, such as a marine sanctuary — publish plain Parquet keyed by
-  the identifier, with no geometry column, and name the key with `sdm:spatial_key`. See
-  [examples/item-h3-zonal.json](examples/item-h3-zonal.json).
+  the identifier, with no geometry column, and name the key with `sdm:spatial_key` and the value with
+  `sdm:value_column`. See [examples/item-h3-zonal.json](examples/item-h3-zonal.json).
 
 ### Spatial Key Object
 
@@ -436,6 +458,22 @@ document that also uses `dggs` MUST keep the two in agreement: `scheme` `h3` is 
 
 `sdm:h3_resolution` from 1.0.0 is deprecated; write
 `"sdm:spatial_key": {"column": "h3", "scheme": "h3", "resolution": 7}` instead.
+
+### Value column
+
+`sdm:value_column` names the one column of a table asset that holds the value the asset stands for: the
+modelled value of a `data` asset, or the statistic of an `uncertainty` asset. It applies to a table with a
+geometry column and to a table keyed by `sdm:spatial_key` alike. It does not apply to a raster, whose bands
+`raster:bands` describes.
+
+The [table][table] extension describes every column in `table:columns` (`name`, `type`, `description`) and
+names the geometry column in `table:primary_geometry`, but it has no field or column property that marks
+the value column, so a client cannot find it without this field. It is RECOMMENDED on every table asset
+with the role `data` or `uncertainty`. When the asset has `table:columns`, the name SHOULD be that of one
+of its columns.
+
+A table with several value columns is listed as several assets with the same `href` and a different
+`sdm:value_column` each, such as a mean and its uncertainty; see [uncertainty assets](#uncertainty-assets).
 
 ## Static and dynamic delivery
 
@@ -486,7 +524,18 @@ other extensions, and to RMMS. The `sdm:` fields relate to RMMS as follows:
 | `sdm:env_datetime` | environmental data temporal extent |
 | `sdm:taxon`, `sdm:taxa` | taxon block |
 | `sdm:evaluation` | assessment statistics |
-| `sdm:uncertainty_type` | prediction uncertainty |
+| `sdm:uncertainty_type`, `sdm:uncertainty_level` | prediction uncertainty |
+
+## Deferred to a later version
+
+Known gaps that 1.1.0 leaves open:
+
+- Finer prediction intervals: `weekly` and `daily` values of `sdm:temporal_interval`.
+- Dates outside the years 0001-9999 in `sdm:env_datetime`, which RFC 3339 strings cannot write.
+- A cell-numbering convention for `sdm:spatial_key` with `scheme` `grid`, so that an identifier means the
+  same cell to every reader without a lookup at `href`.
+- Per-objective applicability in the [ODMAP crosswalk](docs/odmap-crosswalk.md): which elements ODMAP asks
+  for under each model objective (inference, prediction, projection).
 
 ## Conformance
 

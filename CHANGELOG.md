@@ -24,6 +24,13 @@ An additive release: a valid 1.0.0 document is a valid 1.1.0 document once its i
 - `sdm:evaluation`: a summary of `metrics` (`name`, `value`, `partition`, `threshold`) and `notes`.
 - Asset-level fields `sdm:uncertainty_type`, `sdm:of`, `sdm:diagnostic`, `sdm:predictor`,
   `sdm:report_standard` and `sdm:spatial_key` (`column`, `scheme`, `resolution`, `href`).
+- Asset-level field `sdm:value_column`: the name of the column of a table asset (GeoParquet, or Parquet
+  keyed by `sdm:spatial_key`) that holds the asset's value. The table extension has no field for it. A value
+  and its uncertainty held as two columns of one file are two assets with the same `href` and different
+  `sdm:value_column`, paired by `sdm:of`.
+- Asset-level field `sdm:uncertainty_level`: a number greater than 0 and less than 1 that states the
+  confidence or credible level of an interval bound (`ci_lower`, `ci_upper`), or the probability of a
+  `quantile`.
 - A second schema, `json-schema/diagnostics.json`, for a diagnostics bundle: response curves, variable
   importance and evaluation curves as data, linked from an asset with `sdm:diagnostic: "bundle"`.
 - Guidance in the README: asset roles (`data`, `uncertainty`, `observations`, `effort`, `predictor`,
@@ -32,6 +39,8 @@ An additive release: a valid 1.0.0 document is a valid 1.1.0 document once its i
   other extensions, and publishing and federation.
 - `docs/odmap-crosswalk.md` and `docs/odmap-crosswalk.csv`: every ODMAP element mapped to `sdm:` fields, STAC
   and RMMS.
+- A citation of the ODMAP protocol and an attribution note in `docs/odmap-crosswalk.md`, and a list of what
+  is deferred to a later version in the README.
 - `conformance/`: valid and invalid fixtures with a manifest of expected verdicts, checked by
   `npm run check-conformance`; `npm run check-diagnostics` for diagnostics bundles.
 - Examples for predictors, evaluation and diagnostics; a multi-taxon richness surface; keyed H3 and

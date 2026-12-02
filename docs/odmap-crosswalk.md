@@ -12,6 +12,16 @@ crosswalk therefore serves two readers:
 - a **catalog client** can see which parts of an ODMAP protocol it can prefill or check from the STAC
   metadata alone.
 
+## Citation and attribution
+
+Zurell, D., Franklin, J., König, C., et al. (2020). A standard protocol for reporting species distribution
+models. *Ecography* 43(9), 1261-1277. <https://doi.org/10.1111/ecog.04960>
+
+The element names here follow the ODMAP protocol. The crosswalk does not reproduce the dictionary file of
+the ODMAP application, which is licensed under GPL-3: it refers to that file's element identifiers, and
+gives beside each one the element's name, whether it is optional, and the RMMS field the dictionary pairs
+with it.
+
 ## How to read it
 
 - **Element** and **ID** are taken unchanged from the ODMAP v1.0 dictionary of the ODMAP application
@@ -133,8 +143,8 @@ in step.
 | --- | --- | --- | --- | --- | --- | --- |
 | Prediction output: Prediction unit | `p_output_1` | direct | `sdm:value_unit`; `sdm:value_range` | `raster:bands[].unit` | `prediction$continuous: units` |  |
 | Prediction output: Post-processing *(optional)* | `p_output_2` | partial | `sdm:method_detail` | `processing:lineage` |  | free text |
-| Uncertainty quantification: Algorithmic uncertainty *(optional)* | `p_uncertainty_1` | partial | `sdm:uncertainty_type`; `sdm:of` | asset with role `uncertainty` | `prediction$uncertainty: algorithmic` | the uncertainty surface; its source is free text in the asset `description` |
-| Uncertainty quantification: Input data uncertainty *(optional)* | `p_uncertainty_2` | partial | `sdm:uncertainty_type`; `sdm:of` | asset with role `uncertainty` | `prediction$uncertainty: inputData` | the uncertainty surface; its source is free text in the asset `description` |
-| Uncertainty quantification: Parameter uncertainty *(optional)* | `p_uncertainty_3` | partial | `sdm:uncertainty_type`; `sdm:of` | asset with role `uncertainty` |  | the uncertainty surface; its source is free text in the asset `description` |
+| Uncertainty quantification: Algorithmic uncertainty *(optional)* | `p_uncertainty_1` | partial | `sdm:uncertainty_type`; `sdm:uncertainty_level`; `sdm:of` | asset with role `uncertainty` | `prediction$uncertainty: algorithmic` | the uncertainty surface; its source is free text in the asset `description` |
+| Uncertainty quantification: Input data uncertainty *(optional)* | `p_uncertainty_2` | partial | `sdm:uncertainty_type`; `sdm:uncertainty_level`; `sdm:of` | asset with role `uncertainty` | `prediction$uncertainty: inputData` | the uncertainty surface; its source is free text in the asset `description` |
+| Uncertainty quantification: Parameter uncertainty *(optional)* | `p_uncertainty_3` | partial | `sdm:uncertainty_type`; `sdm:uncertainty_level`; `sdm:of` | asset with role `uncertainty` |  | the uncertainty surface; its source is free text in the asset `description` |
 | Uncertainty quantification: Scenario uncertainty | `p_uncertainty_4` | partial |  | `cmip6:*` fields; `cube:dimensions` | `prediction$uncertainty: scenario` | one Item or cube step per scenario |
 | Uncertainty quantification: Novel environments | `p_uncertainty_5` | none |  | asset with role `diagnostic` |  | a novelty surface (e.g. MESS) can be attached; no dedicated field |

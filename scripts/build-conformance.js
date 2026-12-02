@@ -145,9 +145,11 @@ const VALID = [
       };
     })],
   ['item-asset-fields', 'sdm-1.1.0', 'asset-fields',
-    'Every asset-level field: sdm:uncertainty_type, sdm:of, sdm:diagnostic, sdm:predictor, sdm:report_standard, sdm:spatial_key.',
+    'Every asset-level field: sdm:uncertainty_type, sdm:uncertainty_level, sdm:of, sdm:diagnostic, sdm:predictor, sdm:report_standard, ' +
+      'sdm:spatial_key, sdm:value_column.',
     item((d, p, a) => {
       a.uncertainty = uncertaintyAsset('se');
+      a.lower = {...uncertaintyAsset('ci_lower'), href: 'https://example.org/sdm/surface_lower.tif', 'sdm:uncertainty_level': 0.95};
       a.diagnostics = {href: 'https://example.org/sdm/diagnostics.json', type: 'application/json', roles: ['diagnostic'], 'sdm:diagnostic': 'bundle'};
       a.response_depth = {
         href: 'https://example.org/sdm/response_depth.svg', type: 'image/svg+xml', roles: ['diagnostic'],
@@ -156,12 +158,29 @@ const VALID = [
       a.odmap = {href: 'https://example.org/sdm/odmap.csv', type: 'text/csv', roles: ['report'], 'sdm:report_standard': 'odmap'};
       a.h3 = {
         href: 'https://example.org/sdm/surface_h3.parquet', type: PARQUET, roles: ['data'],
-        'sdm:spatial_key': {column: 'h3', scheme: 'h3', resolution: 7}
+        'sdm:spatial_key': {column: 'h3', scheme: 'h3', resolution: 7}, 'sdm:value_column': 'value'
       };
       a.places = {
         href: 'https://example.org/sdm/surface_places.parquet', type: PARQUET, roles: ['data'],
         'sdm:spatial_key': {column: 'place_id', scheme: 'places', href: 'https://example.org/places/sanctuaries.parquet'}
       };
+    })],
+  ['item-value-column', 'sdm-1.1.0', 'value-column',
+    'sdm:value_column names the value column of a table. The value and its standard error are two columns of one file: two assets ' +
+      'with the same href and different sdm:value_column, paired by sdm:of.',
+    item((d, p, a) => {
+      const table = {
+        href: 'https://example.org/sdm/surface_h3.parquet', type: PARQUET, 'sdm:spatial_key': {column: 'h3', scheme: 'h3', resolution: 7}
+      };
+      a.data = {...table, roles: ['data'], 'sdm:value_column': 'mean'};
+      a.uncertainty = {...table, roles: ['uncertainty'], 'sdm:uncertainty_type': 'se', 'sdm:of': 'data', 'sdm:value_column': 'se'};
+    })],
+  ['item-uncertainty-level', 'sdm-1.1.0', 'uncertainty-level',
+    'sdm:uncertainty_level on the two bounds of a 95% interval (0.95 on each) and on a quantile (0.05, the 5th percentile).',
+    item((d, p, a) => {
+      a.lower = {...uncertaintyAsset('ci_lower'), href: 'https://example.org/sdm/surface_lower.tif', 'sdm:uncertainty_level': 0.95};
+      a.upper = {...uncertaintyAsset('ci_upper'), href: 'https://example.org/sdm/surface_upper.tif', 'sdm:uncertainty_level': 0.95};
+      a.q05 = {...uncertaintyAsset('quantile'), href: 'https://example.org/sdm/surface_q05.tif', 'sdm:uncertainty_level': 0.05};
     })],
   ['item-foreign-namespace', 'sdm-1.1.0', 'closed-namespace',
     'Only sdm: keys are closed: keys of other namespaces and unprefixed keys pass through.',
@@ -261,7 +280,7 @@ const INVALID = [
     '/properties/sdm:response_curves'],
   ['asset-unknown-sdm-field', 'sdm-1.1.0', 'closed-namespace',
     'An sdm: key the schema does not define is rejected in an Item asset.',
-    item((d, p, a) => { a.data['sdm:value_column'] = 'value'; }), '/assets/data/sdm:value_column'],
+    item((d, p, a) => { a.data['sdm:colormap'] = 'viridis'; }), '/assets/data/sdm:colormap'],
   // typed fields ----
   ['item-method-empty', 'sdm-1.1.0', 'open-vocabulary-non-empty',
     'sdm:method is an open vocabulary but not an empty string.',
@@ -330,6 +349,28 @@ const INVALID = [
   ['asset-diagnostic-type', 'sdm-1.1.0', 'diagnostic-string',
     'sdm:diagnostic is one string, not a list.',
     item((d, p, a) => { a.data['sdm:diagnostic'] = ['roc', 'calibration']; }), '/assets/data/sdm:diagnostic'],
+  ['asset-value-column-type', 'sdm-1.1.0', 'value-column-string',
+    'sdm:value_column names one column: a string, not a list.',
+    item((d, p, a) => { a.data['sdm:value_column'] = ['mean', 'se']; }), '/assets/data/sdm:value_column'],
+  ['asset-value-column-empty', 'sdm-1.1.0', 'value-column-non-empty',
+    'sdm:value_column is not an empty string.',
+    item((d, p, a) => { a.data['sdm:value_column'] = ''; }), '/assets/data/sdm:value_column'],
+  ['asset-uncertainty-level-type', 'sdm-1.1.0', 'uncertainty-level-number',
+    'sdm:uncertainty_level is a number, not a string.',
+    item((d, p, a) => { a.uncertainty = {...uncertaintyAsset('ci_lower'), 'sdm:uncertainty_level': '0.95'}; }),
+    '/assets/uncertainty/sdm:uncertainty_level'],
+  ['asset-uncertainty-level-percent', 'sdm-1.1.0', 'range-uncertainty-level',
+    'sdm:uncertainty_level is a proportion below 1, not a percentage: 95 is out of range.',
+    item((d, p, a) => { a.uncertainty = {...uncertaintyAsset('ci_lower'), 'sdm:uncertainty_level': 95}; }),
+    '/assets/uncertainty/sdm:uncertainty_level'],
+  ['asset-uncertainty-level-zero', 'sdm-1.1.0', 'range-uncertainty-level',
+    'The lower bound of sdm:uncertainty_level is exclusive: 0 is out of range.',
+    item((d, p, a) => { a.uncertainty = {...uncertaintyAsset('quantile'), 'sdm:uncertainty_level': 0}; }),
+    '/assets/uncertainty/sdm:uncertainty_level'],
+  ['asset-uncertainty-level-one', 'sdm-1.1.0', 'range-uncertainty-level',
+    'The upper bound of sdm:uncertainty_level is exclusive: 1 is out of range.',
+    item((d, p, a) => { a.uncertainty = {...uncertaintyAsset('quantile'), 'sdm:uncertainty_level': 1}; }),
+    '/assets/uncertainty/sdm:uncertainty_level'],
   // the 1.0.0 schema does not accept 1.1.0 additions ----
   ['item-v1.0.0-richness', 'sdm-1.0.0', 'v1.0.0-enum-response-type',
     'Under the 1.0.0 identifier, richness is not a response type.',
