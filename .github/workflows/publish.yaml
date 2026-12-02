@@ -9,9 +9,13 @@ jobs:
       - name: Inject env variables
         uses: rlespinasse/github-slug-action@v4.4.1
       - uses: actions/checkout@v4
+      # json-schema/ also keeps earlier versions in sub-folders (json-schema/v1.0.0/), which were published
+      # by their own release; only the schemas of this version (schema.json, diagnostics.json) are deployed
+      - name: stage the JSON Schemas of this version
+        run: mkdir _publish && cp json-schema/*.json _publish/
       - name: deploy JSON Schema for version ${{ env.GITHUB_REF_SLUG }}
         uses: peaceiris/actions-gh-pages@v3.9.3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: json-schema
+          publish_dir: _publish
           destination_dir: ${{ env.GITHUB_REF_SLUG }}
