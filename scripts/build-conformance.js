@@ -8,6 +8,9 @@ const path = require('path');
 const DIR = path.join(__dirname, '..', 'conformance');
 const SDM_1_1 = 'https://oceanmetrics.io/stac-sdm/v1.1.0/schema.json';
 const SDM_1_0 = 'https://marinesensitivity.github.io/stac-sdm/v1.0.0/schema.json';
+// a version that was never released: no implementation maps it to a schema, so a validator that picks its schema from
+// stac_extensions cannot fall back to another version and must report the identifier itself
+const SDM_UNKNOWN = 'https://oceanmetrics.io/stac-sdm/v9.9.9/schema.json';
 const DIAGNOSTICS = 'https://oceanmetrics.io/stac-sdm/v1.1.0/diagnostics.json';
 const COG = 'image/tiff; application=geotiff; profile=cloud-optimized';
 const PARQUET = 'application/vnd.apache.parquet';
@@ -224,8 +227,8 @@ const INVALID = [
     'A Collection that declares the extension needs an SDM field at the top level, in summaries, assets or item_assets.',
     collection(d => Object.keys(REQUIRED).forEach(k => delete d[k])), ''],
   ['item-missing-identifier', 'sdm-1.1.0', 'identifier',
-    'stac_extensions must contain the 1.1.0 identifier; the 1.0.0 identifier does not satisfy the 1.1.0 schema.',
-    item(() => {}, SDM_1_0), '/stac_extensions'],
+    'stac_extensions must contain the identifier of a released version; an unknown stac-sdm identifier (v9.9.9) is rejected, not matched to another version.',
+    item(() => {}, SDM_UNKNOWN), '/stac_extensions'],
   // closed enums and ranges ----
   ['item-response-type-enum', 'sdm-1.1.0', 'enum-response-type',
     'sdm:response_type is a closed enum; abundance is not in it.',
