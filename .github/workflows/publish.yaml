@@ -2,6 +2,9 @@ name: Publish JSON Schema
 on:
   release:
     types: [published]
+# the deploy step pushes to the gh-pages branch, which the default read-only token cannot do
+permissions:
+  contents: write
 jobs:
   deploy:
     runs-on: ubuntu-latest
