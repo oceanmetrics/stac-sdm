@@ -1,0 +1,29 @@
+name: Publish the project site
+# renders the README as the front page of https://oceanmetrics.io/stac-sdm/ on every push to main. the released
+# schemas (v1.0.0/, v1.1.0/, ...) are deployed by publish.yaml on a release and are kept as they are (keep_files).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: stage the pages
+        run: |
+          mkdir _site_src
+          cp README.md CHANGELOG.md LICENSE site/_config.yml _site_src/
+          cp -r docs examples conformance json-schema _site_src/
+      - name: deploy to the root of gh-pages, keeping the released schemas
+        uses: peaceiris/actions-gh-pages@v3.9.3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: _site_src
+          keep_files: true
+          enable_jekyll: true

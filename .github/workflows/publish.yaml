@@ -5,6 +5,9 @@ on:
 # the deploy step pushes to the gh-pages branch, which the default read-only token cannot do
 permissions:
   contents: write
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -22,3 +25,5 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: _publish
           destination_dir: ${{ env.GITHUB_REF_SLUG }}
+          # the root of gh-pages is a Jekyll site (site.yaml renders the README there): do not switch Jekyll off
+          enable_jekyll: true

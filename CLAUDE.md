@@ -105,6 +105,10 @@ Publishing a GitHub release runs `.github/workflows/publish.yaml`, which deploys
 `json-schema/` (not the archived version folders) to GitHub Pages under a folder named after the release
 tag (e.g. `v1.1.0/schema.json`, `v1.1.0/diagnostics.json`).
 
+Every push to `main` runs `.github/workflows/site.yaml`, which copies the README, the changelog, `docs/`, `examples/`,
+`conformance/`, `json-schema/` and `site/_config.yml` to the root of `gh-pages`, where GitHub Pages renders the README as
+the front page with Jekyll. The version folders stay untouched (`keep_files`), and neither workflow may switch Jekyll off.
+
 The repository is `oceanmetrics/stac-sdm` and its Pages site is served at `https://oceanmetrics.io/stac-sdm/`,
 which is the base of the identifier from 1.1.0 on. The 1.0.0 identifier,
 `https://marinesensitivity.github.io/stac-sdm/v1.0.0/schema.json`, is historical: it stays in 1.0.0 documents
