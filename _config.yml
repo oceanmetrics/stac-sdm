@@ -1,0 +1,9 @@
+# configuration of the project site at https://oceanmetrics.io/stac-sdm/ (GitHub Pages, branch gh-pages).
+# .github/workflows/site.yaml copies this file with the README, the changelog, docs/, examples/, conformance/ and
+# json-schema/ to the root of gh-pages; the released schemas live beside them in one folder per version (v1.1.0/).
+title: STAC SDM extension
+description: A STAC extension for species distribution models (prefix sdm:)
+theme: jekyll-theme-primer
+markdown: kramdown
+kramdown:
+  input: GFM
