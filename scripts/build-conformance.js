@@ -144,6 +144,32 @@ const VALID = [
         notes: 'Spatially blocked cross-validation.'
       };
     })],
+  ['item-areas', 'sdm-1.1.0', 'areas',
+    'sdm:areas: one area with every key and both roles, named by gazetteer identifiers, and one given by an asset with role area.',
+    item((d, p, a) => {
+      p['sdm:areas'] = [
+        {
+          roles: ['background', 'mask'], title: 'Marine realms that hold at least one record',
+          description: 'Realms of Costello et al. (2017) that contain a cleaned occurrence record.', scheme: 'marine_realms',
+          gazetteer: 'https://example.org/places', ids: ['marine_realms:3', 11], href: 'https://example.org/places/marine_realms.parquet',
+          citation: 'Costello et al. (2017). https://doi.org/10.1038/s41467-017-01121-2'
+        },
+        {roles: ['mask'], scheme: 'iucn_range', asset: 'range'}
+      ];
+      a.range = {href: 'https://example.org/sdm/range.parquet', type: PARQUET, roles: ['area']};
+    })],
+  ['item-reviews', 'sdm-1.1.0', 'reviews',
+    'sdm:reviews: one review with every key and a reviewer named by an ORCID iD, and one that only states the surface was looked at ' +
+      'by a reviewer known by a publisher-issued identifier.',
+    item((d, p) => {
+      p['sdm:reviews'] = [
+        {
+          reviewer: {name: 'Josiah Carberry', id: 'https://orcid.org/0000-0002-1825-0097', affiliation: 'Example Marine Institute'},
+          date: '2026-11-20', rating: 4, comment: 'Core range is right.', version: '2'
+        },
+        {reviewer: {id: 'https://example.org/reviewers/r-0042'}, date: '2026-11-21T09:30:00Z'}
+      ];
+    })],
   ['item-asset-fields', 'sdm-1.1.0', 'asset-fields',
     'Every asset-level field: sdm:uncertainty_type, sdm:uncertainty_level, sdm:of, sdm:diagnostic, sdm:predictor, sdm:report_standard, ' +
       'sdm:spatial_key, sdm:value_column.',
@@ -338,6 +364,58 @@ const INVALID = [
   ['item-evaluation-empty', 'sdm-1.1.0', 'evaluation-non-empty',
     'sdm:evaluation holds metrics, notes or both.',
     item((d, p) => { p['sdm:evaluation'] = {}; }), '/properties/sdm:evaluation'],
+  // areas ----
+  ['item-areas-missing-roles', 'sdm-1.1.0', 'area-roles',
+    'An area requires roles.',
+    item((d, p) => { p['sdm:areas'] = [{scheme: 'fao_areas', ids: [27]}]; }), '/properties/sdm:areas/0/roles'],
+  ['item-areas-roles-empty', 'sdm-1.1.0', 'area-roles-non-empty',
+    'area.roles holds at least one role.',
+    item((d, p) => { p['sdm:areas'] = [{roles: [], scheme: 'fao_areas'}]; }), '/properties/sdm:areas/0/roles'],
+  ['item-areas-object', 'sdm-1.1.0', 'areas-array',
+    'sdm:areas is an array of Area Objects, not one object.',
+    item((d, p) => { p['sdm:areas'] = {roles: ['mask'], scheme: 'fao_areas'}; }), '/properties/sdm:areas'],
+  ['item-areas-ids-type', 'sdm-1.1.0', 'area-ids',
+    'area.ids holds strings or integers.',
+    item((d, p) => { p['sdm:areas'] = [{roles: ['mask'], gazetteer: 'https://example.org/places', ids: [{id: 27}]}]; }),
+    '/properties/sdm:areas/0/ids/0'],
+  ['item-areas-closed', 'sdm-1.1.0', 'area-closed',
+    'An Area Object accepts only its defined keys; a geometry goes in an asset with role area.',
+    item((d, p) => { p['sdm:areas'] = [{roles: ['mask'], geometry: {type: 'Point', coordinates: [0, 0]}}]; }),
+    '/properties/sdm:areas/0/geometry'],
+  // reviews ----
+  ['item-reviews-missing-reviewer', 'sdm-1.1.0', 'review-required',
+    'A review requires reviewer and date.',
+    item((d, p) => { p['sdm:reviews'] = [{date: '2026-11-20', rating: 4}]; }), '/properties/sdm:reviews/0/reviewer'],
+  ['item-reviews-missing-date', 'sdm-1.1.0', 'review-required',
+    'A review requires reviewer and date.',
+    item((d, p) => { p['sdm:reviews'] = [{reviewer: {name: 'Josiah Carberry'}, rating: 4}]; }), '/properties/sdm:reviews/0/date'],
+  ['item-reviews-reviewer-empty', 'sdm-1.1.0', 'reviewer-non-empty',
+    'A reviewer holds name, id or affiliation.',
+    item((d, p) => { p['sdm:reviews'] = [{reviewer: {}, date: '2026-11-20'}]; }), '/properties/sdm:reviews/0/reviewer'],
+  ['item-reviews-email-name', 'sdm-1.1.0', 'reviewer-no-contact',
+    'A review holds no contact detail: an @ in reviewer.name is rejected.',
+    item((d, p) => { p['sdm:reviews'] = [{reviewer: {name: 'reviewer@example.org'}, date: '2026-11-20'}]; }),
+    '/properties/sdm:reviews/0/reviewer/name'],
+  ['item-reviews-email-id', 'sdm-1.1.0', 'reviewer-id-url',
+    'reviewer.id is an http(s) URL, not a mailto address.',
+    item((d, p) => { p['sdm:reviews'] = [{reviewer: {id: 'mailto:reviewer@example.org'}, date: '2026-11-20'}]; }),
+    '/properties/sdm:reviews/0/reviewer/id'],
+  ['item-reviews-phone', 'sdm-1.1.0', 'reviewer-closed',
+    'A Reviewer Object accepts only name, id and affiliation.',
+    item((d, p) => { p['sdm:reviews'] = [{reviewer: {name: 'Josiah Carberry', phone: '+1 555 0100'}, date: '2026-11-20'}]; }),
+    '/properties/sdm:reviews/0/reviewer/phone'],
+  ['item-reviews-rating-range', 'sdm-1.1.0', 'range-review-rating',
+    'review.rating is an integer from 1 to 5.',
+    item((d, p) => { p['sdm:reviews'] = [{reviewer: {name: 'Josiah Carberry'}, date: '2026-11-20', rating: 6}]; }),
+    '/properties/sdm:reviews/0/rating'],
+  ['item-reviews-rating-half', 'sdm-1.1.0', 'review-rating-integer',
+    'review.rating is a whole number of stars.',
+    item((d, p) => { p['sdm:reviews'] = [{reviewer: {name: 'Josiah Carberry'}, date: '2026-11-20', rating: 3.5}]; }),
+    '/properties/sdm:reviews/0/rating'],
+  ['item-reviews-date', 'sdm-1.1.0', 'review-date',
+    'review.date starts with a YYYY-MM-DD day.',
+    item((d, p) => { p['sdm:reviews'] = [{reviewer: {name: 'Josiah Carberry'}, date: '20 November 2026'}]; }),
+    '/properties/sdm:reviews/0/date'],
   // asset-level fields ----
   ['asset-spatial-key-missing-column', 'sdm-1.1.0', 'spatial-key-column',
     'sdm:spatial_key requires column.',

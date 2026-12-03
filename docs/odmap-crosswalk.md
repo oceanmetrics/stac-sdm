@@ -29,7 +29,7 @@ with it.
   An element marked *(optional)* is optional in ODMAP.
 - **Match** is `direct` when a field carries the element in a structured form, `partial` when a field carries
   part of it or only free text, and `none` when the element lives only in the attached report.
-  Of the 84 elements, 27 are `direct`, 36 `partial` and 21 `none`.
+  Of the 84 elements, 28 are `direct`, 36 `partial` and 20 `none`.
 - **`sdm:`** lists fields of this extension; **STAC** lists core fields, fields of other extensions, asset
   roles and link relations.
 - **RMMS** is the RMMS field (and entities) that the ODMAP dictionary itself pairs with the element, copied
@@ -84,7 +84,7 @@ in step.
 | Biodiversity data: Scaling *(optional)* | `d_bio_8` | none |  |  | `dataPrep$geographic$spatialThin: rule,notes` |  |
 | Biodiversity data: Cleaning *(optional)* | `d_bio_9` | none |  |  | `dataPrep$biological$duplicateRemoval,dataPrep$biological$questionablePointRemoval,dataPrep$biological$cultivatedRemoval,dataPrep$biological$nonNativeRemoval,dataPrep$geographic$geographicalOutlierRemoval, dataPrep$geographic$centroidRemoval,dataPrep$geographic$pointInPolygon,dataPrep$geographic$altitudeRemoval: rule,notes` |  |
 | Biodiversity data: Absence data | `d_bio_10` | none |  |  | `data$occurrence: absenceSampleSize` |  |
-| Biodiversity data: Background data | `d_bio_11` | none |  |  | `data$occurrence: backgroundSampleSizeSet,backgroundSampleSizeRule` |  |
+| Biodiversity data: Background data | `d_bio_11` | partial | `sdm:areas` with role `background` |  | `data$occurrence: backgroundSampleSizeSet,backgroundSampleSizeRule` | the area background was drawn from, not the sample size |
 | Biodiversity data: Errors and biases *(optional)* | `d_bio_12` | none |  |  | `data$occurrence: spatialAccuracy` |  |
 | Data partitioning: Training data | `d_part_1` | partial | `sdm:evaluation.metrics[].partition` |  |  | names the partition a metric used, not how it was made |
 | Data partitioning: Validation data | `d_part_2` | partial | `sdm:evaluation.metrics[].partition` |  |  | names the partition a metric used, not how it was made |
@@ -135,14 +135,14 @@ in step.
 | Performance statistics: Performance on validation data | `a_perform_2` | direct | `sdm:evaluation.metrics[]` with `partition` `validation` or `cv` |  | `assessment$testingDataStats: metric` |  |
 | Performance statistics: Performance on test data | `a_perform_3` | direct | `sdm:evaluation.metrics[]` with `partition` `test` |  | `assessment$evaluationDataStats: metric` |  |
 | Plausibility check: Response shapes | `a_plausibility_1` | direct | `sdm:diagnostic` `response_curve` with `sdm:predictor` | asset with role `diagnostic` |  | also `response_curves` in the diagnostics bundle |
-| Plausibility check: Expert judgement | `a_plausibility_2` | partial | `sdm:evaluation.notes` |  | `assessment: expertJudgemnet` | free text |
+| Plausibility check: Expert judgement | `a_plausibility_2` | direct | `sdm:reviews`; `sdm:evaluation.notes` |  | `assessment: expertJudgemnet` | reviewer, date, rating and comment |
 
 ## Prediction
 
 | Element | ID | Match | `sdm:` | STAC | RMMS | Note |
 | --- | --- | --- | --- | --- | --- | --- |
 | Prediction output: Prediction unit | `p_output_1` | direct | `sdm:value_unit`; `sdm:value_range` | `raster:bands[].unit` | `prediction$continuous: units` |  |
-| Prediction output: Post-processing *(optional)* | `p_output_2` | partial | `sdm:method_detail` | `processing:lineage` |  | free text |
+| Prediction output: Post-processing *(optional)* | `p_output_2` | partial | `sdm:areas` with role `mask`; `sdm:method_detail` | `processing:lineage` |  | the mask is structured, the rest free text |
 | Uncertainty quantification: Algorithmic uncertainty *(optional)* | `p_uncertainty_1` | partial | `sdm:uncertainty_type`; `sdm:uncertainty_level`; `sdm:of` | asset with role `uncertainty` | `prediction$uncertainty: algorithmic` | the uncertainty surface; its source is free text in the asset `description` |
 | Uncertainty quantification: Input data uncertainty *(optional)* | `p_uncertainty_2` | partial | `sdm:uncertainty_type`; `sdm:uncertainty_level`; `sdm:of` | asset with role `uncertainty` | `prediction$uncertainty: inputData` | the uncertainty surface; its source is free text in the asset `description` |
 | Uncertainty quantification: Parameter uncertainty *(optional)* | `p_uncertainty_3` | partial | `sdm:uncertainty_type`; `sdm:uncertainty_level`; `sdm:of` | asset with role `uncertainty` |  | the uncertainty surface; its source is free text in the asset `description` |

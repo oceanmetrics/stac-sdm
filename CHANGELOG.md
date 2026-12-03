@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-02
+## [1.1.0] - 2026-12-03
 
 An additive release: a valid 1.0.0 document is a valid 1.1.0 document once its identifier is updated.
 
@@ -24,6 +24,14 @@ An additive release: a valid 1.0.0 document is a valid 1.1.0 document once its i
 - `sdm:evaluation`: a summary of `metrics` (`name`, `value`, `partition`, `threshold`) and `notes`.
 - Asset-level fields `sdm:uncertainty_type`, `sdm:of`, `sdm:diagnostic`, `sdm:predictor`,
   `sdm:report_standard` and `sdm:spatial_key` (`column`, `scheme`, `resolution`, `href`).
+- `sdm:areas` (array of Area Objects: `roles`, `title`, `description`, `scheme`, `gazetteer`, `ids`, `asset`,
+  `href`, `citation`): the areas that limit a model, with role `background` (where background or
+  pseudo-absence points were drawn) or `mask` (where the predicted surface is kept), preferably named by
+  gazetteer identifiers. Asset role `area` for the polygons themselves.
+- `sdm:reviews` (array of Review Objects: `reviewer`, `date`, `rating`, `comment`, `version`): expert reviews
+  of a surface, with a rating of 1 to 5. A reviewer is named by `name`, an `id` URL (ORCID iD, OceanExpert
+  profile, or one issued by the publisher) and `affiliation`; contact details stay out of the record, and
+  the schema rejects an `@` in those fields.
 - Asset-level field `sdm:value_column`: the name of the column of a table asset (GeoParquet, or Parquet
   keyed by `sdm:spatial_key`) that holds the asset's value. The table extension has no field for it. A value
   and its uncertainty held as two columns of one file are two assets with the same `href` and different

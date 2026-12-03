@@ -79,6 +79,8 @@ in Item or Collection Asset objects.
 | `sdm:taxa` | \[[Taxon Object](#taxon-object)] | The taxa behind a [multi-taxon surface](#multi-taxon-surfaces). Not together with `sdm:taxon`. |
 | `sdm:aggregation` | [Aggregation Object](#aggregation-object) | How a multi-taxon value was formed from per-taxon surfaces. |
 | `sdm:evaluation` | [Evaluation Object](#evaluation-object) | Summary of model evaluation: a few metrics and notes. |
+| `sdm:areas` | \[[Area Object](#area-object)] | Areas that limit the model: where background was sampled, where the output is masked. |
+| `sdm:reviews` | \[[Review Object](#review-object)] | Expert reviews of the surface: who, when, a rating and a comment. |
 | `sdm:sql_template` | string | Optional parameterized query that retrieves the surface from a backing store. |
 
 The four **REQUIRED** fields (`sdm:response_type`, `sdm:method`, `sdm:source_authority`,
@@ -86,7 +88,7 @@ The four **REQUIRED** fields (`sdm:response_type`, `sdm:method`, `sdm:source_aut
 not required on individual Assets, where any single SDM field is allowed.
 
 The `sdm:` namespace is closed: an `sdm:` key that this specification does not define is invalid. Producers
-keep their own fields in their own namespace (for example a review status as `myapp:review_status`).
+keep their own fields in their own namespace (for example a curation status as `myapp:curation_status`).
 
 ### Asset fields
 
@@ -250,6 +252,101 @@ Recommended lower-case values for `name`: `auc`, `tss`, `boyce`, `kappa`, `sensi
 RECOMMENDED to give `partition` for every metric and to report at least one metric from data the model was
 not fitted to.
 
+### Area Object
+
+A model is rarely fitted or shown over the whole bounding box. `sdm:areas` lists the areas that limited it,
+so that a reader does not take "no value here" for "not suitable here", and so that two models of one taxon
+can be compared knowing where each one was allowed to predict.
+
+| Field Name | Type | Description |
+| --- | --- | --- |
+| `roles` | \[string] | **REQUIRED.** What the area was used for (open vocabulary). |
+| `title` | string | Name of the area or of the set of areas. |
+| `description` | string | How the area was chosen or made. |
+| `scheme` | string | The set of areas it comes from (open vocabulary). |
+| `gazetteer` | string | URL of the gazetteer in which `ids` resolve to geometries. |
+| `ids` | \[string \| integer] | Identifiers of the areas within the gazetteer. |
+| `asset` | string | Key of an asset in the same Item or Collection, with role `area`, that holds the geometry. |
+| `href` | string | URL of the geometry, or of the dataset it was taken from. |
+| `citation` | string | Reference for the set of areas, with its DOI where there is one. |
+
+Recommended values for `roles`:
+
+- `background`: background or pseudo-absence points were drawn inside the area, so it is also the area the
+  model was calibrated on.
+- `mask`: the predicted surface is kept only inside the area; cells outside hold no data.
+
+One area can have both roles. Recommended values for `scheme`: `marine_realms` (the biogeographic realms of
+Costello et al. 2017, <https://doi.org/10.1038/s41467-017-01121-2>), `fao_areas` (FAO major fishing areas),
+`iucn_range` (an IUCN Red List range map), `worms_distribution` (the documented distributions of the World
+Register of Marine Species), `eez`, `lme`, `meow`, and for areas computed from the records themselves
+`buffer` and `convex_hull` (give the distance or the rule in `description`).
+
+It is RECOMMENDED to give the geometry in a form a client can fetch: `gazetteer` with `ids` when the areas
+are entries of a gazetteer (for example `https://oceanmetrics.io/places`, or Marine Regions with its MRGID
+numbers), otherwise `asset` or `href`. Prefer `gazetteer` and `ids`: the same identifiers then mean the same
+polygons in every catalog, and a client can find every model that was limited to one place.
+
+```json
+"sdm:areas": [
+  {
+    "roles": ["background", "mask"],
+    "title": "Marine realms that hold at least one record",
+    "scheme": "marine_realms",
+    "gazetteer": "https://example.org/places",
+    "ids": ["marine_realms:3", "marine_realms:11"],
+    "citation": "Costello et al. (2017). Nature Communications 8, 1057. https://doi.org/10.1038/s41467-017-01121-2"
+  }
+]
+```
+
+### Review Object
+
+`sdm:reviews` records that people who know the taxon or the region looked at the surface. It is a judgement
+on whether the map is believable, next to the statistics in `sdm:evaluation`. A catalog's own curation
+status is a different thing and stays in the catalog's namespace.
+
+| Field Name | Type | Description |
+| --- | --- | --- |
+| `reviewer` | Reviewer Object | **REQUIRED.** Who reviewed. |
+| `date` | string | **REQUIRED.** Day of the review as `YYYY-MM-DD`, or an RFC 3339 date-time. |
+| `rating` | integer | Stars from `1` to `5`. |
+| `comment` | string | What the reviewer found: where the surface is right, where it is wrong. |
+| `version` | string | The `version` of the Item that was reviewed ([version][version] extension). |
+
+`rating` runs from `1`, the surface does not match what the reviewer knows of the distribution, to `5`, it
+matches it. A review with neither `rating` nor `comment` only states that the surface was looked at. A
+review does not carry over to a new run of the model: give `version`, and a client SHOULD show a review of
+an earlier version as such.
+
+A Reviewer Object holds `name`, `id`, `affiliation`, or any of them:
+
+| Field Name | Type | Description |
+| --- | --- | --- |
+| `name` | string | Name as the reviewer wants it shown. |
+| `id` | string | Persistent identifier of the reviewer, as an `http(s)` URL. |
+| `affiliation` | string | Organisation of the reviewer. |
+
+A STAC document is public, so a review MUST NOT hold an email address, a telephone number or any other
+contact detail, and the schema rejects an `@` in all three fields. Identify the reviewer by `id` instead: an
+ORCID iD (`https://orcid.org/0000-0002-1825-0097`), an OceanExpert profile
+(`https://oceanexpert.org/expert/12345`), or a URL issued by the publisher. The publisher keeps the contact
+details it collected with the review outside the catalog and reaches the reviewer through that identifier;
+a reviewer who wants to be found publishes their own contact on their ORCID or OceanExpert profile. A
+reviewer who does not want to be named is recorded by a publisher-issued `id` alone.
+
+```json
+"sdm:reviews": [
+  {
+    "reviewer": {"name": "Josiah Carberry", "id": "https://orcid.org/0000-0002-1825-0097"},
+    "date": "2026-11-20",
+    "rating": 4,
+    "comment": "Core range is right. Suitability off West Africa is not supported by records.",
+    "version": "7"
+  }
+]
+```
+
 ## Assets
 
 ### Asset roles
@@ -269,6 +366,7 @@ part of a model without knowing the producer.
 | `diagnostic` | a model diagnostic; give `sdm:diagnostic`; see [diagnostics](#diagnostics) |
 | `report` | a reporting-standard record; give `sdm:report_standard`; see [reports](#relation-to-rmms-and-odmap) |
 | `taxa` | the table of taxa behind a [multi-taxon surface](#multi-taxon-surfaces) |
+| `area` | the polygons of an area named by `asset` in [`sdm:areas`](#area-object) |
 
 The standard roles `thumbnail`, `overview`, `visual` and `metadata` keep their core meaning. A client finds
 the prediction surface by the role `data`, so do not give that role to observations, effort or predictors.
@@ -524,6 +622,8 @@ other extensions, and to RMMS. The `sdm:` fields relate to RMMS as follows:
 | `sdm:env_datetime` | environmental data temporal extent |
 | `sdm:taxon`, `sdm:taxa` | taxon block |
 | `sdm:evaluation` | assessment statistics |
+| `sdm:areas` | study extent, background selection |
+| `sdm:reviews` | expert judgement |
 | `sdm:uncertainty_type`, `sdm:uncertainty_level` | prediction uncertainty |
 
 ## Deferred to a later version
